@@ -274,6 +274,11 @@ Honest list, so nobody mistakes a green suite for a finished migration.
   `-profile local_docker` on one machine.
 - **Nothing has run at FASRC.** `conf/profiles/harvard_rc.config` carries
   `phanta_image = null`, because there is no ECR digest to point it at yet.
+  The rest of the FASRC setup is done as of 2026-11-23 — Apptainer enabled,
+  shared cache, binds, environment isolation — so the remaining gaps are the
+  digest, `phanta_db` in `conf/databases/harvard_rc.config`, and creating the
+  cache directory once. Launch the driver as a job or from `salloc`, never on
+  a login node.
 - **No full-database run, and no real cohort.** Both need the database pinned
   and the infrastructure handed over.
 - **The case results above are from Nextflow 26.10.4 with

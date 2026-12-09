@@ -27,6 +27,43 @@ follows from it. AWS support is Phanta-only; the `amazon` profile is
 documented as incomplete for every other workflow, and this work does not fix
 that.
 
+## Status at a glance
+
+*Last reviewed 2026-12-01.* Detail lives in the phases below; this is the
+summary, and where the two disagree the phase text is authoritative.
+
+**Done and verified locally** (`-profile local_docker`, tiny database):
+the full port (Phase 2); the pinned image, built but not pushed (Phase 0
+step 1); the tiny database (Phase 0 step 2); the test suite — 9 cases, 21
+checks, byte-identical against committed baselines that also match an
+upstream Snakemake run (Phase 3 steps 1-3); `docs/phanta_testing.md`; the
+FASRC Apptainer configuration (open question 2); Nextflow-version guards.
+
+**Next, not blocked:**
+- Phase 0 step 3: download `test_dataset.tar.gz`, record URL and checksum.
+- Create the FASRC Apptainer cache once:
+  `mkdir -p /n/lab_storage/huttenhower_lab/tools/phanta/apptainer_cache`.
+- ~~Decide where the 25 GB database lives at FASRC (see open question 1b).~~
+  Answered 2026-12-01: `/n/lab_storage/huttenhower_lab/tools/phanta/db/`.
+  Staging it there is not blocked; setting `phanta_db` follows staging.
+
+**Blocked, with owner:**
+
+| Item | Blocked on | Owner |
+| --- | --- | --- |
+| Image push and digest (Phase 0 step 1) | a registry: ECR needs AWS; GHCR was proposed as a stopgap but not decided | project lead |
+| AWS profile, `conf/databases/aws.config`, Batch run, staging decision (Phase 0 steps 4-5) | AWS account and funding | project lead |
+| Full-database baseline, AWS and Snakemake runs, cost recording (Phase 1, Phase 3 step 4) | AWS, plus the image digest | engineer, after AWS |
+| FASRC parity run (Phase 3 step 5) | the image digest and the database staged at FASRC | engineer |
+| Real-cohort comparison (Phase 3 step 6) | open question 4: which dataset | domain scientist |
+| Database suitability for HVP samples (open question 1) | domain-scientist answer; `unmasked_db_v1.01` is the provisional choice | domain scientist |
+
+**Discussed but not decided** — recorded so they are not mistaken for plan:
+publishing to GHCR instead of waiting for ECR; running FASRC before AWS with
+"both sites agree" as the acceptance bar; running upstream Snakemake on a
+plain EC2 instance rather than on Batch; a project-default database with
+per-study overrides.
+
 ## Pinned artifacts
 
 | Item | Value |
@@ -441,7 +478,8 @@ Nothing downstream runs without these, and AWS is the critical path.
 
    **Appendix D needed three corrections to work at all; see the amendments
    recorded there.** Each failure was silent.
-3. Obtain Phanta's test reads (separate download — record URL and checksum).
+3. **TODO, not blocked.** Obtain Phanta's test reads (separate download —
+   record URL and checksum).
    `testing/samp_file.txt` references paths absent from a fresh checkout.
 4. AWS groundwork, against the infrastructure handed over per "Inputs a fresh
    agent cannot produce":
@@ -717,7 +755,10 @@ setting two variables and pointing `phanta_db` somewhere real.
 5. **FASRC parity.** ~~Resolve open question 2 first.~~ Answered: Apptainer,
    so the AWS image digest is reused unchanged and the AWS baseline applies.
    Pull the ECR digest with Apptainer via `def env_phanta`; stage the database on shared storage with
-   node-local scratch; add `phanta_db` and the expected checksum to
+   node-local scratch (**update 2026-11-23:** shared storage is the lab
+   partition or holystore01, see open question 1b; the work directory goes on
+   `/n/netscratch/huttenhower_lab`; database path settled 2026-12-01 as
+   `/n/lab_storage/huttenhower_lab/tools/phanta/db/`); add `phanta_db` and the expected checksum to
    `conf/databases/harvard_rc.config`; run the same Phanta cases with the
    default `PROFILE`; require byte-identity against the **AWS-generated**
    baselines, tiny and full.
@@ -839,9 +880,31 @@ Each is tagged with the phase it blocks.
    or permission to proceed with `unmasked_db_v1.01.tar.gz` pending signoff.
    Phase 0 and the tiny-DB work need no answer.
 3. **FASRC container policy** (blocks phase 3 step 5): ~~open question 2~~
-   **answered — Apptainer/Singularity, no Docker.** Still needed: a
+   **answered — Apptainer/Singularity, no Docker.** ~~Still needed: a
    shared-storage path for the 25 GB database, and the four Apptainer details
-   listed in `conf/profiles/harvard_rc.config`.
+   listed in `conf/profiles/harvard_rc.config`.~~
+
+   **Answered 2026-11-23**, and applied to `conf/profiles/harvard_rc.config`:
+   the module is `apptainer`; shared data including the database lives on the
+   Huttenhower lab partition under `/n/lab_storage`, now bound explicitly; the
+   Nextflow driver must not run on a login node, so it is launched as a job or
+   from an interactive session. `runOptions` additionally sets `--cleanenv
+   --no-home`, because Apptainer passes the host environment and mounts `$HOME`
+   by default and either can shadow the image's pinned pandas, which would
+   break byte-identity in a way that looks like a real difference.
+
+   ~~**Still outstanding:** the exact shared `cacheDir` path on the lab
+   partition (confirmed available; Sagun is sending it). Without it each job
+   re-pulls and re-converts the ~1.7 GB image, so set it before any
+   multi-sample run.~~ **Answered 2026-11-23.** `cacheDir` is
+   `/n/lab_storage/huttenhower_lab/tools/phanta/apptainer_cache`; the
+   directory must be created once before the first run. FASRC also named
+   permanent storage (`/n/holystore01/LABS/huttenhower_lab`) and temporary
+   storage (`/n/netscratch/huttenhower_lab`). All three trees are bound in
+   `runOptions`. The Nextflow work directory belongs on netscratch, which is
+   purged, so a purge silently discards the `-resume` cache. ~~Where the 25 GB
+   database lives is still undecided — open question 1b.~~ Settled
+   2026-12-01: `/n/lab_storage/huttenhower_lab/tools/phanta/db/`.
 4. **The acceptance cohort** (blocks phase 3 step 6): open question 4.
 5. **Repo access** if not on this machine: a clone URL plus the commits in
    "Pinned artifacts".
@@ -873,6 +936,19 @@ Resolve with the named owner; record the answer here.
    catalogue rows (GTDB taxonomy, UHGGv2, the UHGV viral catalogue, or MAGIC
    for early-life samples) fits better. That half still gates phase 1; the
    engineer still records filename, SHA256 and date at download.
+
+   **1b. Where the database lives at FASRC — ANSWERED 2026-12-01.** FASRC
+   guidance: databases under `/n/lab_storage/huttenhower_lab/tools`, with
+   holystore01 as the fallback for larger files. Target path:
+   `/n/lab_storage/huttenhower_lab/tools/phanta/db/unmasked_db_v1.01`;
+   holystore01 only if quota requires it. Download and extract on netscratch,
+   then move into place. `phanta_db` stays `null` until the directory exists.
+   Original framing, kept for the record: ~~Two candidates:
+   `/n/holystore01/LABS/huttenhower_lab` (permanent storage, sized for large
+   data) or `/n/lab_storage/huttenhower_lab/` (where every other database in
+   `conf/databases/harvard_rc.config` already lives). Consistency favours the
+   second, capacity the first; it depends on quotas. *Project lead decides;
+   engineer sets `phanta_db` in `conf/databases/harvard_rc.config`.*~~
 2. ~~**Does FASRC permit Apptainer for this stack?**~~ **ANSWERED — no Docker,
    Apptainer/Singularity instead.** This is the outcome byte-identity needed.
    A Singularity-family runtime runs an OCI/Docker image directly, converting
@@ -892,6 +968,15 @@ Resolve with the named owner; record the answer here.
    *submit* time as well as inside the job, whether the module is named
    `apptainer` or `singularity`, and which filesystems need an explicit bind.
    *Platform engineer. Gates phase 3 step 5, not AWS work.*
+
+   **All four ANSWERED 2026-11-23** and applied to
+   `conf/profiles/harvard_rc.config`: shared `cacheDir` on the lab tools
+   partition; the module is `apptainer`; the database and shared data live
+   under `/n/lab_storage`, `/n/holystore01` and `/n/netscratch`, all bound
+   explicitly; and the Nextflow driver must not run on a login node — launch
+   it as a job or from `salloc`, which also makes the submit-time PATH
+   question moot. `runOptions` adds `--cleanenv --no-home` so host Python
+   packages cannot shadow the image's pinned pandas.
 3. ~~**Tiny database committed or downloaded?** Depends on achieved size.~~
    **ANSWERED — committed.** The built database is 5.4 MB and the synthetic
    reads 0.4 MB, 5.8 MB in total, so hosting plus a checksummed fetch in
