@@ -5,15 +5,17 @@
 Forked from biobakery-nextflow 0.0.4 and cut down to what HVP needs, with an
 orchestrator and pluggable components on top.
 
-- **Orchestrator** (`workflows/hvp.nf`): six stages — read QC & host removal,
-  read-based profiling, assembly, virus identification, curation, completeness
-  & taxonomy — each running whichever components were selected.
+- **Orchestrator** (`workflows/hvp.nf`): three stages — read QC & host
+  removal, read-based profiling, de novo assembly — each running whichever
+  components were selected.
 - **Components** (`subworkflows/local/components/`): `kneaddata`, `baqlava`
-  (MetaPhlAn → HUMAnN + BAQLaVa) and `assembly` are ready; host_scrubber,
-  phanta, sylph, metaspades, genomad, cenote_taker3, checkv_contamination,
-  circular_contigs, virus_rename, checkv_completeness and virus_taxonomy are
-  placeholders with their contracts, to be implemented as local modules,
-  nf-core modules or Nextflow plugins.
+  (MetaPhlAn → HUMAnN + BAQLaVa) and `assembly`, the tools HVP shares with
+  biobakery workflows. New components (virus identification, curation,
+  taxonomy) are added to the registry and the orchestrator as they are
+  implemented, as local modules, nf-core modules or Nextflow plugins.
+- **FASRC modules**: the `harvard_rc` profile loads the current hutlab module
+  names (`metaphlan/…`, `humann/…`, `biobakery_workflows/3.2`); the old
+  `biobakeryworkflows/3.2` name no longer loads.
 - **Selection**: `--components a,b,c`, or `--only x` to run one component on
   its own; missing upstream components are added automatically.
 - **nf-core standard library**: `main.nf` initialise → `BIOBAKERY_HVP` →

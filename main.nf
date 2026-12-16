@@ -10,7 +10,7 @@
     (workflows/hvp.nf), which runs components chosen at launch:
 
       --components kneaddata,baqlava,assembly   the full orchestration (default)
-      --only genomad                            one component on its own, plus the
+      --only assembly                           one component on its own, plus the
                                                 preprocessing and whatever it needs
 
     Component names, stages and status are in conf/components.json, and drawn
@@ -41,8 +41,6 @@ workflow BIOBAKERY_HVP {
     emit:
     read_profiles = HVP.out.read_profiles
     contigs       = HVP.out.contigs
-    viral_genomes = HVP.out.viral_genomes
-    annotations   = HVP.out.annotations
 }
 
 /*

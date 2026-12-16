@@ -194,12 +194,17 @@ def mermaid(reg):
         if s["produces"] not in consumed:
             out.append(f'    st_{s["id"]} --> out_{s["produces"]}[("{data[s["produces"]]}")]')
 
+    skeletons = [c["name"] for c in reg["components"] if c["status"] == "skeleton"]
     out += [
         '    subgraph legend[" "]',
         "        direction LR",
         '        l_module["<b>module component</b><br/>▣ runs local or nf-core modules"]',
         '        l_plugin{{"<b>plugin component</b><br/>⧉ built on a Nextflow plugin"}}',
-        '        l_skel["<b>placeholder</b><br/>wired in, not implemented"]',
+    ]
+    # The placeholder key is drawn only while some component is a placeholder.
+    if skeletons:
+        out.append('        l_skel["<b>placeholder</b><br/>wired in, not implemented"]')
+    out += [
         "    end",
         "",
         "    classDef ready fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#0f172a",
@@ -208,10 +213,11 @@ def mermaid(reg):
         "    classDef output fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d",
     ]
     ready = [c["name"] for c in reg["components"] if c["status"] == "ready"] + ["l_module", "l_plugin"]
-    skel = [c["name"] for c in reg["components"] if c["status"] == "skeleton"] + ["l_skel"]
+    skel = skeletons + ["l_skel"] if skeletons else []
     outs = [f"out_{s['produces']}" for s in stages if s["produces"] not in consumed]
     out.append(f"    class {','.join(ready)} ready")
-    out.append(f"    class {','.join(skel)} skeleton")
+    if skel:
+        out.append(f"    class {','.join(skel)} skeleton")
     out.append("    class entry entry")
     out.append(f"    class {','.join(outs)} output")
     for s in stages:

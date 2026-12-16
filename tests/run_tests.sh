@@ -4,7 +4,7 @@
 #
 # Run from anywhere: bash tests/run_tests.sh
 # Under SLURM:       sbatch tests/submit_tests.sh
-# Requires: the hutlab module environment loaded, and Java 21 on PATH.
+# Requires: Nextflow >= 25.10.4 on PATH (or NF=...), and a JDK 17-25.
 #
 # What CI cannot check -- real tools, real databases, a cluster. The graph
 # itself (every --components / --only selection wires up) is checked in CI by
@@ -14,9 +14,8 @@
 #   ----------------- ---------------------------------- -----------------------
 #   baqlava_se        kneaddata,baqlava                  bundled single-end
 #   baqlava_noqc_pe   baqlava (no QC: pairs concatenated) bundled paired-end
-#   placeholders      kneaddata,host_scrubber,phanta     bundled single-end
 #   assembly_pe       kneaddata,assembly                 simulated MAG fixture
-#   only_genomad      --only genomad (adds assembly)     simulated MAG fixture
+#   only_assembly     --only assembly                    simulated MAG fixture
 #   bad_component     --components nope                  (fails at launch)
 #
 # The runs are independent, so their nextflow drivers run in parallel; each
@@ -27,9 +26,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RESULTS_BASE="${REPO_ROOT}/tests/results"
 WORK_BASE="${REPO_ROOT}/tests/work"
-NF="${NF:-/n/lab_storage/huttenhower_lab/tools/nextflow/24.10.4/bin/nextflow}"
-# The pipeline needs Nextflow >= 25.10.4 (the nf-core standard); the launcher
-# above downloads and runs that version when NXF_VER asks for it.
+NF="${NF:-$(command -v nextflow)}"
+# The pipeline needs Nextflow >= 25.10.4 (the nf-core standard).
 export NXF_VER="${NXF_VER:-25.10.4}"
 PROFILE="-profile harvard_rc"
 SE="${REPO_ROOT}/tests/data/single_end_rawfastq"
@@ -128,12 +126,9 @@ nf_run baqlava_se --readsdir "${SE}" --single_end true \
 nf_run baqlava_noqc_pe --readsdir "${PE}" \
     --components baqlava --baqlava_humann false --baqlava_bypass_depletion true &
 
-nf_run placeholders --readsdir "${SE}" --single_end true \
-    --components kneaddata,host_scrubber,phanta &
-
 if [ -d "${ASM_FIXTURE}" ]; then
     nf_run assembly_pe    --readsdir "${ASM_FIXTURE}" --components kneaddata,assembly &
-    nf_run only_genomad   --readsdir "${ASM_FIXTURE}" --only genomad &
+    nf_run only_assembly  --readsdir "${ASM_FIXTURE}" --only assembly &
 fi
 
 nf_run bad_component --readsdir "${SE}" --components kneaddata,nope --log_versions false &
@@ -149,21 +144,18 @@ check_log   baqlava_se "[hvp] Components: kneaddata -> baqlava" "components reso
 
 note "BAQLaVa, paired-end, no QC"
 check_run   baqlava_noqc_pe
-check_files baqlava_noqc_pe "*_merged.fastq*" "*_BAQLaVa_profile.txt"
-
-note "Placeholders run, warn, and produce nothing"
-check_run   placeholders
-check_log   placeholders "Placeholder component(s) selected: host_scrubber, phanta" "placeholders are named at launch"
+check_files baqlava_noqc_pe "*_BAQLaVa_profile.txt"
+check_log   baqlava_noqc_pe "[hvp] Components: baqlava" "runs without KneadData"
 
 if [ -d "${ASM_FIXTURE}" ]; then
     note "Assembly component"
     check_run   assembly_pe
     check_files assembly_pe "*.final.contigs.fa" "*.contig_depths.txt" "SGB_info.tsv" "final_profile.tsv"
 
-    note "--only resolves dependencies"
-    check_run   only_genomad
-    check_log   only_genomad "adding 'assembly'" "assembly added for genomad"
-    check_files only_genomad "*.final.contigs.fa"
+    note "--only runs one component after preprocessing"
+    check_run   only_assembly
+    check_log   only_assembly "[hvp] Components: kneaddata -> assembly  (--only assembly)" "only assembly runs"
+    check_files only_assembly "*.final.contigs.fa"
 else
     note "Assembly and --only tests SKIPPED: no fixture at ${ASM_FIXTURE}"
 fi
@@ -176,7 +168,8 @@ else
     echo "[FAIL] bad_component: run was accepted"
     ((fail++))
 fi
-check_log bad_component "unknown component(s): nope" "error names the component"
+# nextflow_schema.json refuses it before the orchestrator sees it
+check_log bad_component '"kneaddata,nope" does not match' "error names the component"
 
 # ── Summary ──────────────────────────────────────────────────────────────────
 echo ""

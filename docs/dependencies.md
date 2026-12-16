@@ -24,12 +24,12 @@ by the process groups, so a version is changed in one line:
 | Stack variable | hutlab module | Provides |
 |---|---|---|
 | `env_kneaddata` | `rocky8/kneaddata/0.12.0-devel` | `kneaddata`, `kneaddata_read_count_table` |
-| `env_metaphlan` | `rocky8/metaphlan4/4.0.6_vOct22_fixed` | `metaphlan`, `merge_metaphlan_tables.py` |
-| `env_humann` | `rocky8/humann4/4.0-alpha-1-final` | `humann` and its `humann_*_table` helpers; auto-loads MetaPhlAn |
+| `env_metaphlan` | `rocky8/metaphlan/4.0.6_vOct22_fixed` | `metaphlan`, `merge_metaphlan_tables.py` |
+| `env_humann` | `rocky8/humann/4.0-alpha-1-final` | `humann` and its `humann_*_table` helpers; auto-loads MetaPhlAn |
 | `env_baqlava` | `rocky8/baqlava/1.2.0-devel` | `baqlava`; auto-loads HUMAnN 4, anadama2, MetaPhlAn |
-| `env_biobakery` | `rocky8/biobakeryworkflows/3.2` | everything below |
+| `env_biobakery` | `rocky8/biobakery_workflows/3.2` | everything below |
 
-`rocky8/biobakeryworkflows/3.2` carries two unrelated groups of dependencies,
+`rocky8/biobakery_workflows/3.2` carries two unrelated groups of dependencies,
 which is why so many processes load it:
 
 1. **The assembly tools** — MEGAHIT, bowtie2, samtools, MetaBAT2,
@@ -57,7 +57,7 @@ plainly.
 
 | | CheckM2 | CheckM 1.2.0 |
 |---|---|---|
-| Where from | `rocky8/biobakeryworkflows/3.2`, on `PATH` as `checkm2` | **vendored** in `bin/scripts/checkm/`, run as `bin/scripts/checkm.py` |
+| Where from | `rocky8/biobakery_workflows/3.2`, on `PATH` as `checkm2` | **vendored** in `bin/scripts/checkm/`, run as `bin/scripts/checkm.py` |
 | Used by | `checkm2` (MAG completeness and contamination) | `abundance` (per-sample MAG abundance) |
 | Subcommands used | `predict` | `coverage`, `profile` |
 | Extra arguments param | `--checkm_predict_options` | `--checkm_coverage_options` |
@@ -82,14 +82,13 @@ else. It is CheckM 1.2.0, GPLv3; see `bin/scripts/checkm/README.md` and
 ## Running the pipeline itself
 
 Nextflow 25.10.4 or newer, as the nf-core template requires (nf-schema 2.7 needs
-it), and a JDK 17 or newer; the module loads 21. The hutlab module provides a
-24.10.4 launcher and the JDK. `NXF_VER` makes that launcher download and run
-25.10.4:
+it), and a JDK 17–25. FASRC's only JDK is now `jdk/25.0.5.0.3-fasrc01`
+(`jdk/21.0.2-fasrc01` is gone), and the 24.10.4 launcher in the hutlab tools
+refuses Java 25, so use the 25.10.4 launcher (see the README quick start):
 
 ```bash
-source /n/lab_storage/huttenhower_lab/tools/hutlab/src/hutlabrc_rocky8.sh
-hutlab load rocky8/biobakery-workflows-nextflow/0.0.4   # Nextflow launcher + JDK
-export NXF_VER=25.10.4                                  # the pipeline needs >= 25.10.4
+module load jdk/25.0.5.0.3-fasrc01
+export PATH=~/bin:$PATH NXF_VER=25.10.4    # ~/bin/nextflow: the 25.10.4 launcher
 ```
 
 `bin/make_diagrams.py` needs only Python. `bin/check_profile_resources.py`
@@ -97,11 +96,8 @@ needs Nextflow and a JVM but no tools and no databases: it only resolves each
 profile with `nextflow config`. CI runs both, plus `nextflow run -preview`,
 which builds the whole graph without launching a task.
 
-Running them by hand off a login node, where `hutlab load` is a shell function
-and so is not available in a script:
+Running them by hand, with the environment above:
 
 ```sh
-module load jdk/21.0.2-fasrc01
-export PATH=/n/lab_storage/huttenhower_lab/tools/nextflow/24.10.4/bin:$PATH
 bin/check_profile_resources.py && bin/make_diagrams.py --check
 ```

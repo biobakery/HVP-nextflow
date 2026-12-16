@@ -132,8 +132,7 @@ def loadRegistry() {
 //                        components named in --components still run first
 //
 // Either way, a component whose input nothing selected produces gets the
-// default component of the stage that produces it added, with a log line: e.g.
-// --only genomad needs contigs, so the 'assembly' component is added.
+// default component of the stage that produces it added, with a log line.
 def resolveComponents(String components_param, String only) {
     def registry = loadRegistry()
     def known    = registry.components.collectEntries { [(it.name): it] }

@@ -6,9 +6,9 @@
 
 This repository carries only what HVP needs from biobakery-nextflow: KneadData,
 MetaPhlAn, HUMAnN, BAQLaVa and the assembly pipeline. On top of those it adds an
-orchestrator that runs **components** stage by stage. Tools that are planned but
-not yet implemented sit in the pipeline as placeholders, each with its slot,
-contract and TODO, so whoever implements one only touches that component.
+orchestrator that runs **components** stage by stage, so new HVP tools can be
+added one component at a time (see
+[docs/architecture.md](docs/architecture.md#adding-a-component)).
 
 ## Architecture
 
@@ -21,51 +21,24 @@ flowchart TB
     subgraph st_preprocess["<b>1 · Read QC & host removal</b> &nbsp;<i>in order</i>"]
         direction LR
         kneaddata["<b>kneaddata</b><br/><i>KneadData</i><br/>▣ local modules"]
-        host_scrubber["<b>host_scrubber</b><br/><i>sra-human-scrubber</i>"]
-        kneaddata --> host_scrubber
     end
     subgraph st_read_profiling["<b>2 · Read-based profiling</b> &nbsp;<i>side by side</i>"]
         direction LR
         baqlava["<b>baqlava</b><br/><i>MetaPhlAn, HUMAnN, BAQLaVa</i><br/>▣ local modules"]
-        phanta["<b>phanta</b><br/><i>Phanta</i>"]
-        sylph["<b>sylph</b><br/><i>Sylph</i>"]
     end
     subgraph st_assembly["<b>3 · De novo assembly</b> &nbsp;<i>side by side</i>"]
         direction LR
         assembly["<b>assembly</b><br/><i>MEGAHIT, MetaBAT2, CheckM2, PhyloPhlAn, Mash</i><br/>▣ local modules"]
-        metaspades["<b>metaspades</b><br/><i>metaSPAdes</i>"]
-    end
-    subgraph st_virus_identification["<b>4 · Virus identification</b> &nbsp;<i>side by side</i>"]
-        direction LR
-        genomad["<b>genomad</b><br/><i>geNomad</i>"]
-        cenote_taker3["<b>cenote_taker3</b><br/><i>Cenote-Taker 3</i>"]
-    end
-    subgraph st_virus_curation["<b>5 · Decontamination & curation</b> &nbsp;<i>in order</i>"]
-        direction LR
-        checkv_contamination["<b>checkv_contamination</b><br/><i>CheckV</i>"]
-        circular_contigs["<b>circular_contigs</b><br/><i>tr-trimmer, reorient-circular-seq</i>"]
-        virus_rename["<b>virus_rename</b><br/><i>to be designed</i>"]
-        checkv_contamination --> circular_contigs
-        circular_contigs --> virus_rename
-    end
-    subgraph st_characterisation["<b>6 · Completeness & taxonomy</b> &nbsp;<i>side by side</i>"]
-        direction LR
-        checkv_completeness["<b>checkv_completeness</b><br/><i>CheckV</i>"]
-        virus_taxonomy["<b>virus_taxonomy</b><br/><i>MMseqs2 (ICTV)</i>"]
     end
     entry -- "raw reads (fastq)" --> st_preprocess
     st_preprocess -- "clean reads (fastq)" --> st_read_profiling
     st_preprocess -- "clean reads (fastq)" --> st_assembly
-    st_assembly -- "contigs (fasta)" --> st_virus_identification
-    st_virus_identification -- "viral contigs (fasta + scores)" --> st_virus_curation
-    st_virus_curation -- "curated viral genomes (fasta + summary)" --> st_characterisation
     st_read_profiling --> out_read_profiles[("read-based profiles (tsv)")]
-    st_characterisation --> out_annotations[("completeness + taxonomy (tsv)")]
+    st_assembly --> out_contigs[("contigs (fasta)")]
     subgraph legend[" "]
         direction LR
         l_module["<b>module component</b><br/>▣ runs local or nf-core modules"]
         l_plugin{{"<b>plugin component</b><br/>⧉ built on a Nextflow plugin"}}
-        l_skel["<b>placeholder</b><br/>wired in, not implemented"]
     end
 
     classDef ready fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
@@ -73,21 +46,17 @@ flowchart TB
     classDef entry fill:#e2e8f0,stroke:#475569,stroke-width:1.5px,color:#0f172a
     classDef output fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
     class kneaddata,baqlava,assembly,l_module,l_plugin ready
-    class host_scrubber,phanta,sylph,metaspades,genomad,cenote_taker3,checkv_contamination,circular_contigs,virus_rename,checkv_completeness,virus_taxonomy,l_skel skeleton
     class entry entry
-    class out_read_profiles,out_annotations output
+    class out_read_profiles,out_contigs output
     style st_preprocess fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
     style st_read_profiling fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
     style st_assembly fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
-    style st_virus_identification fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
-    style st_virus_curation fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
-    style st_characterisation fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
     style legend fill:none,stroke:none
     linkStyle default stroke:#64748b,stroke-width:1.5px
 ```
 <!-- /generated:architecture -->
 
-Blue boxes are ready, and dashed boxes are placeholders. Rectangles (`▣`) are
+Rectangles (`▣`) are
 module components, built from local or nf-core modules. Hexagons (`⧉`) are
 plugin components, built on a Nextflow plugin. The diagram is generated
 from `conf/components.json` and the code by `bin/make_diagrams.py`. CI fails if
@@ -101,31 +70,28 @@ the stage contracts and how to add a component.
 | Stage | Component | Status | Tools | Implemented as | What it does |
 |---|---|---|---|---|---|
 | 1 · Read QC & host removal | `kneaddata` | ready | KneadData | ▣ local modules: `kneaddata` | Trim reads and remove host reads |
-| 1 · Read QC & host removal | `host_scrubber` | placeholder | sra-human-scrubber | — | Scrub residual human reads |
 | 2 · Read-based profiling | `baqlava` | ready | MetaPhlAn, HUMAnN, BAQLaVa | ▣ local modules: `baqlava`, `humann`, `humann_merge`, `humann_regroup` +3 | Bacterial depletion, then viral profiling |
-| 2 · Read-based profiling | `phanta` | placeholder | Phanta | — | Virus-inclusive k-mer profiling |
-| 2 · Read-based profiling | `sylph` | placeholder | Sylph | — | Containment-based profiling |
 | 3 · De novo assembly | `assembly` | ready | MEGAHIT, MetaBAT2, CheckM2, PhyloPhlAn, Mash | ▣ local modules: `abundance`, `align_and_depth`, `checkm2`, `mash` +3 | Contigs, plus MAG binning and SGB clustering |
-| 3 · De novo assembly | `metaspades` | placeholder | metaSPAdes | — | Alternative short-read assembler |
-| 4 · Virus identification | `genomad` | placeholder | geNomad | — | Viral contigs and proviruses |
-| 4 · Virus identification | `cenote_taker3` | placeholder | Cenote-Taker 3 | — | Hallmark-gene virus discovery |
-| 5 · Decontamination & curation | `checkv_contamination` | placeholder | CheckV | — | Trim host regions from proviruses |
-| 5 · Decontamination & curation | `circular_contigs` | placeholder | tr-trimmer, reorient-circular-seq | — | Trim DTRs and reorient circular genomes |
-| 5 · Decontamination & curation | `virus_rename` | placeholder | to be designed | — | Stable IDs and a per-genome summary table |
-| 6 · Completeness & taxonomy | `checkv_completeness` | placeholder | CheckV | — | Genome completeness estimates |
-| 6 · Completeness & taxonomy | `virus_taxonomy` | placeholder | MMseqs2 (ICTV) | — | ICTV taxonomic assignment |
 <!-- /generated:components -->
 
 ## Quick start
 
 Harvard FASRC, everything that is ready (KneadData → BAQLaVa, and assembly).
-The pipeline needs Nextflow ≥ 25.10.4, the current nf-core standard. The
-hutlab launcher is 24.10.4, so set `NXF_VER`; it downloads 25.10.4 on first use:
+The pipeline needs Nextflow ≥ 25.10.4 (the current nf-core standard), which
+runs on FASRC's JDK 25. Get the launcher once:
 
 ```sh
-source /n/lab_storage/huttenhower_lab/tools/hutlab/src/hutlabrc_rocky8.sh
-hutlab load rocky8/biobakery-workflows-nextflow/0.0.4    # Nextflow launcher + JDK
-export NXF_VER=25.10.4
+mkdir -p ~/bin
+wget -qO ~/bin/nextflow https://github.com/nextflow-io/nextflow/releases/download/v25.10.4/nextflow
+chmod +x ~/bin/nextflow
+```
+
+Then, in each session (tool modules are loaded by the profile, per step):
+
+```sh
+module load jdk/25.0.5.0.3-fasrc01
+export PATH=~/bin:$PATH NXF_VER=25.10.4
+git clone https://github.com/biobakery/HVP-nextflow.git && cd HVP-nextflow
 
 nextflow run main.nf -profile harvard_rc \
   --readsdir /path/to/fastqs \
@@ -134,7 +100,8 @@ nextflow run main.nf -profile harvard_rc \
 ```
 
 Keep the work directory on shared storage: compute nodes cannot see a login
-node's `/tmp`.
+node's `/tmp`. Run the Nextflow driver from an `salloc`/`sbatch` session, not a
+login node; it submits each step as its own SLURM job.
 
 ### Choosing components
 
@@ -148,9 +115,8 @@ node's `/tmp`.
 # BAQLaVa without HUMAnN
 --baqlava_humann false
 
-# One component on its own. genomad needs contigs, so the
-# assembly component is added automatically. genomad is still a placeholder.
---only genomad
+# One component on its own (KneadData still runs first)
+--only assembly
 ```
 
 ### Demo (bundled single-end sample)
@@ -196,11 +162,11 @@ plugin.
 
 ```
 main.nf                                  entry: init → BIOBAKERY_HVP → completion
-workflows/hvp.nf                         the orchestrator (six stages)
+workflows/hvp.nf                         the orchestrator (three stages)
 subworkflows/nf-core/                    nf-core utility subworkflows (pinned in modules.json)
 subworkflows/local/
   utils_hvp_pipeline/                    init/completion on the nf-core utils; input channel; component registry
-  components/<name>/main.nf              one component each: ready or placeholder
+  components/<name>/main.nf              one component each: kneaddata, baqlava, assembly
   read_input/ taxonomic_profiling/ functional_profiling/   shared building blocks
 modules/local/<tool>/main.nf             one process per tool invocation
 conf/components.json                     the component registry (stages, status, plugins)

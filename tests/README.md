@@ -31,8 +31,7 @@ mkdir -p tests/results && sbatch tests/submit_tests.sh   # or as one batch job
 ```
 
 The cases are listed at the top of `run_tests.sh`: BAQLaVa with and without
-KneadData, the placeholders (they run, warn, and produce nothing), the assembly
-component, `--only` dependency resolution, and an unknown component name
+KneadData, the assembly component, `--only`, and an unknown component name
 being refused at launch. The assembly cases need the simulated MAG fixture
 (`$ASSEMBLY_FIXTURE`, default `~/biobakery_assembly_test`) and are skipped
 without it.

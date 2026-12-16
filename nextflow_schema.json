@@ -14,7 +14,7 @@
           "type": "string",
           "description": "Comma-separated components to run, in any order.",
           "default": "kneaddata,baqlava,assembly",
-          "pattern": "^(kneaddata|host_scrubber|baqlava|phanta|sylph|assembly|metaspades|genomad|cenote_taker3|checkv_contamination|circular_contigs|virus_rename|checkv_completeness|virus_taxonomy)(,(kneaddata|host_scrubber|baqlava|phanta|sylph|assembly|metaspades|genomad|cenote_taker3|checkv_contamination|circular_contigs|virus_rename|checkv_completeness|virus_taxonomy))*$",
+          "pattern": "^(kneaddata|baqlava|assembly)(,(kneaddata|baqlava|assembly))*$",
           "fa_icon": "fas fa-puzzle-piece"
         },
         "only": {
@@ -25,19 +25,8 @@
           "description": "Run one component on its own (plus preprocessing and its dependencies).",
           "enum": [
             "kneaddata",
-            "host_scrubber",
             "baqlava",
-            "phanta",
-            "sylph",
             "assembly",
-            "metaspades",
-            "genomad",
-            "cenote_taker3",
-            "checkv_contamination",
-            "circular_contigs",
-            "virus_rename",
-            "checkv_completeness",
-            "virus_taxonomy",
             null
           ]
         }

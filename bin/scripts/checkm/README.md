@@ -10,7 +10,7 @@ through `bin/scripts/checkm.py`, by the `abundance` process
 The assembly workflow uses two different CheckMs, for two different jobs:
 
 * **CheckM2** — MAG completeness and contamination, in the `checkm2` process.
-  It comes from `rocky8/biobakeryworkflows/3.2` and is not vendored.
+  It comes from `rocky8/biobakery_workflows/3.2` and is not vendored.
 * **CheckM 1** — per-sample MAG abundance, here. CheckM2 is a rewrite rather
   than a new version and dropped the `coverage` and `profile` subcommands, which
   is the step the anadama2 assembly workflow uses to turn a sample's BAM and its

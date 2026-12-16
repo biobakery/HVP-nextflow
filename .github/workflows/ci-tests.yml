@@ -9,7 +9,7 @@
 #     resolves the configuration, validates the params against
 #     nextflow_schema.json and builds the graph without launching a task, so it
 #     catches a broken include, a channel wired to nothing, or a component that
-#     does not compile -- including every placeholder.
+#     does not compile.
 
 name: CI
 
@@ -67,7 +67,7 @@ jobs:
           preview --readsdir tests/data/rawfastq
           preview --readsdir tests/data/single_end_rawfastq --single_end true --components kneaddata,baqlava
           preview --readsdir tests/data/rawfastq --components baqlava
-          preview --readsdir tests/data/rawfastq --only genomad
+          preview --readsdir tests/data/rawfastq --only assembly
           preview --readsdir tests/data/rawfastq --components "$all"
 
       - name: The nf-core utilities answer --version and --help

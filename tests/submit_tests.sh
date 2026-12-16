@@ -38,10 +38,12 @@ if [[ ! -f "${REPO_ROOT}/tests/run_tests.sh" ]]; then
     exit 2
 fi
 
-source /n/lab_storage/huttenhower_lab/tools/hutlab/src/hutlabrc_rocky8.sh
-module use /n/lab_storage/huttenhower_lab/tools/hutlab/src/modules_rocky8
-module load jdk/21.0.2-fasrc01
-export PATH="/n/lab_storage/huttenhower_lab/tools/nextflow/24.10.4/bin:${PATH}"
+# Nextflow 25.10.4 on FASRC's JDK 25 (jdk/21.0.2-fasrc01 is gone). The launcher
+# is the one from the README quick start; set NF to use another.
+module load jdk/25.0.5.0.3-fasrc01
+export NF="${NF:-${HOME}/bin/nextflow}"
+export NXF_VER="${NXF_VER:-25.10.4}"
+export PATH="$(dirname "${NF}"):${PATH}"
 
 nextflow -version
 
