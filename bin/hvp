@@ -1,0 +1,42 @@
+#!/bin/bash
+# hvp — run the HVP pipeline with the site profile filled in.
+#
+#   hvp demo [nextflow options]            bundled single-end sample: KneadData -> BAQLaVa
+#   hvp --readsdir DIR --outdir DIR [...]  a real run; every option goes to `nextflow run`
+#   hvp --help                             every pipeline parameter
+#
+# Equivalent to `nextflow run <this checkout>/main.nf -profile $HVP_PROFILE ...`.
+# HVP_PROFILE defaults to harvard_rc. Nextflow writes .nextflow/ and work/ in
+# the current directory unless -w is given, so launch from shared storage, and
+# from an salloc/sbatch session rather than a login node.
+
+set -euo pipefail
+
+pipeline="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+profile="${HVP_PROFILE:-harvard_rc}"
+
+if ! command -v nextflow >/dev/null 2>&1; then
+    echo "hvp: nextflow is not on PATH. On FASRC: hutlab load rocky8/hvp_nextflow" >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    demo)
+        shift
+        # The tutorial sample has no species MetaPhlAn can detect, so BAQLaVa's
+        # bacterial depletion has nothing to work from: bypass it.
+        set -- --readsdir "${pipeline}/tests/data/single_end_rawfastq" --single_end true \
+               --components kneaddata,baqlava --baqlava_bypass_depletion true \
+               --outdir hvp_demo "$@"
+        ;;
+    ""|-h)
+        sed -n '2,11s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"
+        exit 0
+        ;;
+esac
+
+case "$(hostname)" in
+    *login*) echo "hvp: warning: this looks like a login node; run the driver from salloc or sbatch." >&2 ;;
+esac
+
+exec nextflow run "${pipeline}/main.nf" -profile "${profile}" "$@"

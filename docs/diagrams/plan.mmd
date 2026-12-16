@@ -1,0 +1,69 @@
+%%{init: {"flowchart": {"curve": "basis", "nodeSpacing": 24, "rankSpacing": 44, "padding": 10}}}%%
+%% The HVP plan: every stage and tool planned, integrated or not. Hand-written;
+%% docs/roadmap.md explains it. The figure of what main runs TODAY is
+%% architecture.mmd, generated from conf/components.json.
+flowchart TB
+    entry(["<b>main.nf</b> → orchestrator<br/><i>--components</i> · <i>--only</i>"])
+    subgraph st_preprocess["<b>1 · Read QC & host removal</b> &nbsp;<i>in order</i>"]
+        direction LR
+        kneaddata["<b>kneaddata</b><br/><i>KneadData</i>"]
+    end
+    subgraph st_read_profiling["<b>2 · Read-based profiling</b> &nbsp;<i>side by side</i>"]
+        direction LR
+        baqlava["<b>baqlava</b><br/><i>MetaPhlAn, HUMAnN, BAQLaVa</i>"]
+        phanta["<b>phanta</b><br/><i>Phanta</i>"]
+        sylph["<b>sylph</b><br/><i>Sylph</i>"]
+    end
+    subgraph st_assembly["<b>3 · De novo assembly</b> &nbsp;<i>side by side</i>"]
+        direction LR
+        assembly["<b>assembly</b><br/><i>MEGAHIT, MetaBAT2, CheckM2, PhyloPhlAn, Mash</i>"]
+        metaspades["<b>metaspades</b><br/><i>metaSPAdes</i>"]
+    end
+    subgraph st_virus_identification["<b>4 · Virus identification</b> &nbsp;<i>side by side</i>"]
+        direction LR
+        genomad["<b>genomad</b><br/><i>geNomad</i>"]
+        cenote_taker3["<b>cenote_taker3</b><br/><i>Cenote-Taker 3</i>"]
+    end
+    subgraph st_virus_curation["<b>5 · Decontamination & curation</b> &nbsp;<i>in order</i>"]
+        direction LR
+        checkv_contamination["<b>checkv_contamination</b><br/><i>CheckV</i>"]
+        circular_contigs["<b>circular_contigs</b><br/><i>tr-trimmer, reorient-circular-seq</i>"]
+        virus_rename["<b>virus_rename</b><br/><i>to be designed</i>"]
+        checkv_contamination --> circular_contigs
+        circular_contigs --> virus_rename
+    end
+    subgraph st_characterisation["<b>6 · Completeness & taxonomy</b> &nbsp;<i>side by side</i>"]
+        direction LR
+        checkv_completeness["<b>checkv_completeness</b><br/><i>CheckV</i>"]
+        virus_taxonomy["<b>virus_taxonomy</b><br/><i>MMseqs2 (ICTV)</i>"]
+    end
+    entry -- "raw reads (fastq)" --> st_preprocess
+    st_preprocess -- "clean reads (fastq)" --> st_read_profiling
+    st_preprocess -- "clean reads (fastq)" --> st_assembly
+    st_assembly -- "contigs (fasta)" --> st_virus_identification
+    st_virus_identification -- "viral contigs (fasta + scores)" --> st_virus_curation
+    st_virus_curation -- "curated viral genomes (fasta + summary)" --> st_characterisation
+    st_read_profiling --> out_read_profiles[("read-based profiles (tsv)")]
+    st_characterisation --> out_annotations[("completeness + taxonomy (tsv)")]
+    subgraph legend[" "]
+        direction LR
+        l_ready["<b>integrated</b><br/>on main, runs today"]
+        l_planned["<b>planned</b><br/>not on main yet"]
+    end
+
+    classDef ready fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef planned fill:#ffffff,stroke:#94a3b8,stroke-width:1px,stroke-dasharray:4 3,color:#64748b
+    classDef entry fill:#e2e8f0,stroke:#475569,stroke-width:1.5px,color:#0f172a
+    classDef output fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+    class kneaddata,baqlava,assembly,l_ready ready
+    class phanta,sylph,metaspades,genomad,cenote_taker3,checkv_contamination,circular_contigs,virus_rename,checkv_completeness,virus_taxonomy,l_planned planned
+    class entry entry
+    class out_read_profiles,out_annotations output
+    style st_preprocess fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style st_read_profiling fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style st_assembly fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style st_virus_identification fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style st_virus_curation fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style st_characterisation fill:#f8fafc,stroke:#cbd5e1,stroke-width:1px,color:#334155
+    style legend fill:none,stroke:none
+    linkStyle default stroke:#64748b,stroke-width:1.5px

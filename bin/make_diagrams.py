@@ -24,7 +24,8 @@ a "parallel" stage get none because they don't depend on each other.
 
     bin/make_diagrams.py           regenerate
     bin/make_diagrams.py --check   fail if anything is stale or out of sync (CI)
-    bin/make_diagrams.py --render  also write architecture.svg/.png (needs mermaid-cli, `mmdc`)
+    bin/make_diagrams.py --render  also write architecture.svg/.png and plan.svg/.png
+                                   from the hand-written plan.mmd (needs mermaid-cli, `mmdc`)
 
 Needs only Python 3: no Nextflow, no tools. --render additionally needs mmdc on
 PATH (npm i -g @mermaid-js/mermaid-cli); set PUPPETEER_CONFIG to a puppeteer
@@ -45,6 +46,7 @@ NEXTFLOW_CONFIG = os.path.join(REPO, "nextflow.config")
 ORCHESTRATOR = os.path.join(REPO, "workflows", "hvp.nf")
 COMPONENTS_DIR = os.path.join(REPO, "subworkflows", "local", "components")
 MMD = os.path.join(REPO, "docs", "diagrams", "architecture.mmd")
+PLAN_MMD = os.path.join(REPO, "docs", "diagrams", "plan.mmd")  # hand-written roadmap figure
 PAGES = [os.path.join(REPO, "README.md"), os.path.join(REPO, "docs", "architecture.md")]
 
 
@@ -342,10 +344,11 @@ def render_images():
         print("--render needs mermaid-cli: npm i -g @mermaid-js/mermaid-cli", file=sys.stderr)
         return 1
     extra = ["-p", os.environ["PUPPETEER_CONFIG"]] if os.environ.get("PUPPETEER_CONFIG") else []
-    for ext, opts in (("svg", []), ("png", ["-s", "2"])):
-        out = MMD[:-len(".mmd")] + "." + ext
-        subprocess.run([mmdc, "-i", MMD, "-o", out, "-b", "white", *opts, *extra], check=True)
-        print(f"wrote {os.path.relpath(out, REPO)}")
+    for mmd in (MMD, PLAN_MMD):
+        for ext, opts in (("svg", []), ("png", ["-s", "2"])):
+            out = mmd[:-len(".mmd")] + "." + ext
+            subprocess.run([mmdc, "-i", mmd, "-o", out, "-b", "white", *opts, *extra], check=True)
+            print(f"wrote {os.path.relpath(out, REPO)}")
     return 0
 
 

@@ -76,9 +76,32 @@ the stage contracts and how to add a component.
 
 ## Quick start
 
-Harvard FASRC, everything that is ready (KneadData → BAQLaVa, and assembly).
+Harvard FASRC, everything that is integrated (KneadData → BAQLaVa, and
+assembly). What is integrated and what is still to come is in
+[docs/roadmap.md](docs/roadmap.md).
+
+### As a hutlab module (to run it)
+
+```sh
+salloc -p huttenhower --mem 8G -t 0-08:00 -c 2      # the driver must not run on a login node
+source /n/lab_storage/huttenhower_lab/tools/hutlab/src/hutlabrc_rocky8.sh
+hutlab load rocky8/hvp_nextflow                     # Nextflow 25.10.4 + JDK 25 + the pipeline
+cd /path/on/shared/storage                          # .nextflow/ and work/ are written here
+
+hvp demo                                            # bundled sample: KneadData -> BAQLaVa, into ./hvp_demo
+hvp --readsdir /path/to/fastqs --outdir /path/to/output
+hvp --help                                          # every parameter
+```
+
+`hvp` is `nextflow run $HVP_PIPELINE/main.nf -profile harvard_rc`, so every
+Nextflow and pipeline option works with it (`-resume`, `-w`, `--components`, …).
+Each step is submitted as its own SLURM job with its own tool modules.
+
+### From a checkout (to develop it)
+
 The pipeline needs Nextflow ≥ 25.10.4 (the current nf-core standard), which
-runs on FASRC's JDK 25. Get the launcher once:
+runs on FASRC's JDK 25. Either load the module above and use its `nextflow`,
+or get the launcher once:
 
 ```sh
 mkdir -p ~/bin
@@ -86,13 +109,14 @@ wget -qO ~/bin/nextflow https://github.com/nextflow-io/nextflow/releases/downloa
 chmod +x ~/bin/nextflow
 ```
 
-Then, in each session (tool modules are loaded by the profile, per step):
+Then, in each session:
 
 ```sh
 module load jdk/25.0.5.0.3-fasrc01
 export PATH=~/bin:$PATH NXF_VER=25.10.4
 git clone https://github.com/biobakery/HVP-nextflow.git && cd HVP-nextflow
 
+bin/hvp demo                                        # the same demo, from this checkout
 nextflow run main.nf -profile harvard_rc \
   --readsdir /path/to/fastqs \
   --outdir   /path/to/output \
@@ -101,7 +125,7 @@ nextflow run main.nf -profile harvard_rc \
 
 Keep the work directory on shared storage: compute nodes cannot see a login
 node's `/tmp`. Run the Nextflow driver from an `salloc`/`sbatch` session, not a
-login node; it submits each step as its own SLURM job.
+login node.
 
 ### Choosing components
 
@@ -121,12 +145,19 @@ login node; it submits each step as its own SLURM job.
 
 ### Demo (bundled single-end sample)
 
+`hvp demo` runs the bundled tutorial sample through KneadData and BAQLaVa in a
+few minutes. It is shorthand for:
+
 ```sh
 nextflow run main.nf -profile harvard_rc \
   --readsdir tests/data/single_end_rawfastq --single_end true \
   --components kneaddata,baqlava --baqlava_bypass_depletion true \
-  --outdir tests/results/demo
+  --outdir hvp_demo
 ```
+
+Expect `hvp_demo/baqlava/*/*_BAQLaVa_profile.txt`,
+`hvp_demo/metaphlan/merged_metaphlan_profiles.tsv` and
+`hvp_demo/pipeline_info/pipeline_log.txt`.
 
 ### Help and parameters
 
@@ -140,6 +171,40 @@ Parameters are validated against `nextflow_schema.json` at launch by the
 [nf-schema](https://nextflow-io.github.io/nf-schema/) plugin, through the
 standard nf-core utility subworkflows. Turn that off with
 `--validate_params false`. Defaults live in `conf/params.config`.
+
+## Adding a tool
+
+Every tool in the plan ([docs/roadmap.md](docs/roadmap.md)) goes in as a
+**component**: one subworkflow in `subworkflows/local/components/<name>/main.nf`
+plus one entry in `conf/components.json`. The orchestrator then runs it with
+`--components ...,<name>`, and nothing else in the pipeline changes. In short:
+
+1. **Bring in the tool as a module.** If nf-core wraps it, `nf-core modules
+   install <tool>` (e.g. `genomad/endtoend`, `checkv/endtoend`); otherwise
+   write `modules/local/<tool>/main.nf`, one process per command.
+2. **Write the component** to its stage's `take:`/`emit:` contract, with the
+   header `// Component: <name> · stage: <stage> · status: ready`. Copy
+   `components/baqlava/` for a read-based profiler, `components/assembly/` for
+   an assembler.
+3. **Register it**: an entry in `conf/components.json`, the name in the
+   `components`/`only` choices in `nextflow_schema.json`, and an include plus an
+   `if (on('<name>'))` block in its stage in `workflows/hvp.nf`. A tool for a
+   stage that does not exist yet (virus identification onwards) adds the stage
+   here too.
+4. **Give it resources and software**: a `withName:` block in
+   `conf/base.config`, and its module or container in
+   `conf/profiles/harvard_rc.config`; database paths in
+   `conf/databases/harvard_rc.config`.
+5. **Check and draw**: `bin/make_diagrams.py --check` (CI runs it), then
+   `bin/make_diagrams.py --render`, and mark the box blue in
+   `docs/diagrams/plan.mmd`. Run it with `hvp --components kneaddata,<name> ...`,
+   then `hvp demo` again to see nothing else changed.
+
+A **Nextflow plugin** is not a way to package a tool: plugins add Groovy
+functions, channel factories or executors to Nextflow itself. A component can
+use one (step 3 of the full guide), but the tool still runs from a module.
+[docs/architecture.md](docs/architecture.md#adding-a-component) has the full
+guide and the stage contracts.
 
 ## nf-core and Nextflow plugins
 
@@ -175,7 +240,9 @@ conf/params.config                       every parameter's default
 conf/base.config                         default resources per process
 conf/profiles/, conf/databases/          per-site runtime and database paths
 nextflow_schema.json                     parameter schema (nf-schema)
+bin/hvp                                  launcher: nextflow run main.nf -profile harvard_rc ...; `hvp demo`
 bin/make_diagrams.py                     generates the diagram and tables above
+docs/roadmap.md, docs/diagrams/plan.*    the plan: tools integrated and tools left
 ```
 
 ## Configuration
