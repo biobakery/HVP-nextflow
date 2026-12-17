@@ -120,6 +120,15 @@ check_log() {
 # ── Launch ───────────────────────────────────────────────────────────────────
 note "Launching"
 
+# Install the declared plugins once, before the drivers start: drivers that
+# share an empty NXF_HOME all download nf-schema at once, and one of them can
+# load a half-written copy (ClassNotFoundException: ValidationPlugin).
+plugins=$(sed -n "s/^ *id *'\(nf-[^']*\)'.*/\1/p" "${REPO_ROOT}/nextflow.config" | paste -sd, -)
+if [[ -n "${plugins}" ]]; then
+    "${NF}" plugin install "${plugins}" > "${RESULTS_BASE}/plugin_install.log" 2>&1 \
+        || { echo "plugin install failed: see ${RESULTS_BASE}/plugin_install.log" >&2; exit 1; }
+fi
+
 # The tutorial sample has no species MetaPhlAn can detect, so BAQLaVa's
 # bacterial depletion has nothing to work from: bypass it.
 nf_run baqlava_se --readsdir "${SE}" --single_end true \
