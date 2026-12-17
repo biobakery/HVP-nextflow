@@ -16,6 +16,12 @@ orchestrator and pluggable components on top.
 - **FASRC modules**: the `harvard_rc` profile loads the current hutlab module
   names (`metaphlan/…`, `humann/…`, `biobakery_workflows/3.2`); the old
   `biobakeryworkflows/3.2` name no longer loads.
+- **Assembly R steps fixed**: `sgb_cluster` and `merge_tax_abundance` failed
+  because the R libraries in `biobakery_workflows/3.2` mixed builds from
+  R 4.2-4.6. The module now searches a clean R 4.5.1 library first;
+  `bin/scripts/install_r_libs.sh` rebuilds it.
+- **Tests**: the assembly fixture moved to the lab tree, readable by everyone;
+  `HVP_TEST_DIR` sends test results and work to scratch.
 - **Selection**: `--components a,b,c`, or `--only x` to run one component on
   its own; missing upstream components are added automatically.
 - **nf-core standard library**: `main.nf` initialise → `BIOBAKERY_HVP` →

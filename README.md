@@ -158,13 +158,14 @@ Expect `hvp_demo/baqlava/*/*_BAQLaVa_profile.txt`,
 `hvp_demo/metaphlan/merged_metaphlan_profiles.tsv` and
 `hvp_demo/pipeline_info/pipeline_log.txt`.
 
-### Known issue
+### Assembly and R
 
-The `assembly` component builds its contigs, but its last step
-(`merge_tax_abundance`, R) fails on FASRC today: the shared R libraries it
-loads were built for a different R version than the module provides. Read-based
-profiling (KneadData → BAQLaVa) is unaffected. Details in
-[docs/roadmap.md](docs/roadmap.md).
+The `assembly` component (MEGAHIT → MetaBAT2 → CheckM2 → PhyloPhlAn → Mash →
+SGB profile) runs in `rocky8/biobakery_workflows/3.2`, the same stack as
+`biobakery_workflows assembly`. Its two R steps (`sgb_cluster`,
+`merge_tax_abundance`) need dplyr, tidyr, data.table and friends from a clean
+R 4.5.1 library that the module searches first; `bin/scripts/install_r_libs.sh`
+rebuilds it if R or the packages ever need updating.
 
 ### Help and parameters
 

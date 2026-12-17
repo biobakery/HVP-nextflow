@@ -33,5 +33,15 @@ mkdir -p tests/results && sbatch tests/submit_tests.sh   # or as one batch job
 The cases are listed at the top of `run_tests.sh`: BAQLaVa with and without
 KneadData, the assembly component, `--only`, and an unknown component name
 being refused at launch. The assembly cases need the simulated MAG fixture
-(`$ASSEMBLY_FIXTURE`, default `~/biobakery_assembly_test`) and are skipped
-without it.
+(`$ASSEMBLY_FIXTURE`, default
+`/n/lab_storage/huttenhower_lab/tools/hvp-nextflow/test_data/assembly`) and are
+skipped without it.
+
+The assembly runs write several GB: send results and work to scratch with
+`HVP_TEST_DIR`, and the job log with `-o`:
+
+```sh
+HVP_TEST_DIR=/n/netscratch/huttenhower_lab/Lab/Users/$USER/hvp_tests \
+  sbatch --export=ALL -o /n/netscratch/huttenhower_lab/Lab/Users/$USER/hvp_tests/slurm_%j.out \
+  tests/submit_tests.sh
+```

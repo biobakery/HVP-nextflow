@@ -24,8 +24,10 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-RESULTS_BASE="${REPO_ROOT}/tests/results"
-WORK_BASE="${REPO_ROOT}/tests/work"
+# HVP_TEST_DIR moves results and work off the checkout, e.g. to scratch:
+# the assembly runs write several GB.
+RESULTS_BASE="${HVP_TEST_DIR:-${REPO_ROOT}/tests}/results"
+WORK_BASE="${HVP_TEST_DIR:-${REPO_ROOT}/tests}/work"
 NF="${NF:-$(command -v nextflow)}"
 # The pipeline needs Nextflow >= 25.10.4 (the nf-core standard).
 export NXF_VER="${NXF_VER:-25.10.4}"
@@ -33,9 +35,9 @@ PROFILE="-profile harvard_rc"
 SE="${REPO_ROOT}/tests/data/single_end_rawfastq"
 PE="${REPO_ROOT}/tests/data/rawfastq"
 # The assembly fixture is simulated from two real genomes, because the bundled
-# reads cannot produce a MAG; regenerate it with
-# `python3 ~/biobakery_assembly_test/make_fixture.py --output input_pe`.
-ASM_FIXTURE="${ASSEMBLY_FIXTURE:-${HOME}/biobakery_assembly_test}/input_pe"
+# reads cannot produce a MAG. It lives in the lab tree so everyone can read it;
+# regenerate it with `python3 <dir>/make_fixture.py --output input_pe`.
+ASM_FIXTURE="${ASSEMBLY_FIXTURE:-/n/lab_storage/huttenhower_lab/tools/hvp-nextflow/test_data/assembly}/input_pe"
 VERSION="$(sed -n "s/^ *version *= *'\(.*\)'.*/\1/p" "${REPO_ROOT}/nextflow.config")"
 
 mkdir -p "${RESULTS_BASE}" "${WORK_BASE}"

@@ -21,10 +21,12 @@ Each is a component in `subworkflows/local/components/<name>/` built from local
 modules in `modules/local/`, ported from biobakery-nextflow. Exact versions of
 every run are written to `<outdir>/pipeline_info/pipeline_log.txt`.
 
-Known issue (2026-12-16): the assembly component's last step,
-`merge_tax_abundance`, fails on FASRC because the shared R libraries it loads
-were built for different R versions (`rlang` for R 4.6.1, `dplyr`/`vctrs` for
-an older R; the module loads R 4.5.1). KneadData and BAQLaVa are unaffected.
+Fixed 2026-12-17: the assembly component's R steps failed on FASRC because
+the shared R libraries stacked by `rocky8/biobakery_workflows/3.2` mixed builds
+from R 4.2-4.6 (`rlang`, `vctrs`, `dplyr`, ... would not load under the
+module's R 4.5.1). The module now searches a clean R 4.5.1 library first
+(built by `bin/scripts/install_r_libs.sh`), which fixes the anadama2 and
+biobakery-nextflow assembly workflows as well.
 
 ## Left to integrate
 
