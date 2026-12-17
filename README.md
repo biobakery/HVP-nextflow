@@ -144,8 +144,8 @@ fail with no clear error.
 
 ### Demo (bundled single-end sample)
 
-`hvp demo` runs the bundled tutorial sample through KneadData and BAQLaVa in a
-few minutes. It is shorthand for:
+`hvp demo` runs the bundled tutorial sample through KneadData and BAQLaVa in
+about 20 minutes (each step is its own Slurm job, so queue time adds to it). It is shorthand for:
 
 ```sh
 nextflow run main.nf -profile harvard_rc \
