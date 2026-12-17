@@ -1,0 +1,15 @@
+# Read-based profiling stack: the baqlava component (MetaPhlAn, HUMAnN, BAQLaVa)
+# and the biobakery_workflows count scripts. FASRC: rocky8/metaphlan/4.0.6_vOct22_fixed,
+# rocky8/humann/4.0-alpha-1-final, rocky8/baqlava/1.2.0-devel, rocky8/biobakery_workflows/3.2.
+# HUMAnN 4.0.0a1 (+ FASRC patch), BAQLaVa and biobakery_workflows are installed
+# with pip by the Dockerfile. bowtie2 2.2 comes from bowtie2-2.2.yml (it needs
+# an older Python than MetaPhlAn).
+name: hvp-profiling
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.10
+  - metaphlan=4.0.6
+  - diamond=2.0.15
+  - glpk                 # FASRC: GLPK 4.6, not packaged; the MinPath patch makes either safe
+  - pigz
+  - pip

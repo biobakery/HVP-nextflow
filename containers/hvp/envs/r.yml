@@ -1,0 +1,10 @@
+# R 4.5.1 for the assembly R steps (sgb_cluster, merge_tax_abundance); the
+# packages are installed at the exact versions in bin/scripts/r_libs.lock by
+# bin/scripts/install_r_libs.sh, as on FASRC.
+name: hvp-r
+channels: [conda-forge]
+dependencies:
+  - r-base=4.5.1
+  - compilers            # to build the locked packages from source
+  - make
+  - curl

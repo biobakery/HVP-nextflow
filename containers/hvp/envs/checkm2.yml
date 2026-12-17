@@ -1,0 +1,6 @@
+# CheckM2 1.1.0 on its own: its TensorFlow/Python pins clash with the assembly env.
+# (on FASRC it is also a separate wrapper inside rocky8/biobakery_workflows/3.2).
+name: hvp-checkm2
+channels: [conda-forge, bioconda]
+dependencies:
+  - checkm2=1.1.0

@@ -1,0 +1,6 @@
+# PhyloPhlAn on its own, with the aligners and tree tools it calls.
+# FASRC: inside rocky8/biobakery_workflows/3.2.
+name: hvp-phylophlan
+channels: [conda-forge, bioconda]
+dependencies:
+  - phylophlan=3.2.1

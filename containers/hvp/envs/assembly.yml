@@ -1,0 +1,16 @@
+# Assembly stack core: the assembly component's tools that share one env.
+# FASRC: rocky8/biobakery_workflows/3.2. samtools, Mash, FastANI, R, CheckM2 and
+# PhyloPhlAn pin library versions that clash with these, so each has its own env.
+name: hvp-assembly
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.10
+  - megahit=1.2.9
+  - bowtie2=2.5.5
+  - metabat2=2.17
+  - assembly-stats=1.0.1
+  - numpy=2.2.6
+  - pandas=2.3.3
+  - pysam=0.22.1
+  - multiprocess=0.70.19
+  - setuptools

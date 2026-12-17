@@ -1,0 +1,10 @@
+# KneadData stack: the kneaddata component. FASRC: rocky8/kneaddata/0.12.4-devel.
+name: hvp-kneaddata
+channels: [conda-forge, bioconda]
+dependencies:
+  - python=3.10
+  - kneaddata=0.12.4
+  - bowtie2=2.5.5
+  - trimmomatic=0.33     # the jar KneadData uses on FASRC
+  - fastqc=0.11.4
+  - pigz

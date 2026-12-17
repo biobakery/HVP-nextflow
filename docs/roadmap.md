@@ -11,7 +11,7 @@ up is `diagrams/architecture.png`, generated from `conf/components.json`
 
 | Stage | Component | Tools | FASRC environment (`-profile harvard_rc`) |
 |---|---|---|---|
-| 1 · Read QC & host removal | `kneaddata` | KneadData (Trimmomatic, bowtie2) | `rocky8/kneaddata/0.12.0-devel` |
+| 1 · Read QC & host removal | `kneaddata` | KneadData 0.12.4 (Trimmomatic, bowtie2 2.5.5) | `rocky8/kneaddata/0.12.4-devel` + bowtie2 2.5.5 |
 | 2 · Read-based profiling | `baqlava` | MetaPhlAn 4.0.6 (`mpa_vOct22_CHOCOPhlAnSGB_202403`) | `rocky8/metaphlan/4.0.6_vOct22_fixed` |
 | | | HUMAnN 4.0-alpha-1-final | `rocky8/humann/4.0-alpha-1-final` |
 | | | BAQLaVa 1.2.0-devel | `rocky8/baqlava/1.2.0-devel` |

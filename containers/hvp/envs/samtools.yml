@@ -1,0 +1,5 @@
+# samtools 1.18 (needs zlib < 1.3, unlike bowtie2 2.5.5). FASRC: rocky8/biobakery_workflows/3.2.
+name: hvp-samtools
+channels: [conda-forge, bioconda]
+dependencies:
+  - samtools=1.18

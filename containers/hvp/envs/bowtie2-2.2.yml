@@ -1,0 +1,7 @@
+# bowtie2 for MetaPhlAn and HUMAnN. FASRC: 2.2.3 (MetaPhlAn) and 2.2.9 (HUMAnN);
+# bioconda's newest 2.2 is 2.2.8, which needs Python <= 3.5, hence its own env.
+name: hvp-bowtie2-2.2
+channels: [conda-forge, bioconda]
+dependencies:
+  - bowtie2=2.2.8
+  - python=3.5

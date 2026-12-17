@@ -251,6 +251,7 @@ nextflow_schema.json                     parameter schema (nf-schema)
 bin/hvp                                  launcher: nextflow run main.nf -profile harvard_rc ...; `hvp demo`
 bin/make_diagrams.py                     generates the diagram and tables above
 docs/roadmap.md, docs/diagrams/plan.*    the plan: tools integrated and tools left
+containers/hvp/                          pinned conda envs + Dockerfile, one image per tool stack
 ```
 
 ## Configuration
@@ -267,6 +268,24 @@ Settings are layered. Later layers win:
 Profiles: `harvard_rc` (FASRC, SLURM + hutlab modules), `tufts_hpc` (SLURM +
 Apptainer), `local`, and `amazon` (incomplete). Where each tool's software comes
 from is in [docs/dependencies.md](docs/dependencies.md).
+
+## Requirements and reproducibility
+
+On FASRC everything is in place: `hutlab load rocky8/hvp_nextflow` gives
+Nextflow 25.10.4 on JDK 25, and the `harvard_rc` profile loads one hutlab
+module per tool stack and points at the lab's databases. Anyone in the lab
+gets the same tools and databases, and each run writes the versions it used
+to `<outdir>/pipeline_info/pipeline_log.txt`.
+
+Elsewhere, nothing is provided yet: no process declares a container, so the
+`local` and `tufts_hpc` profiles run whatever is on `PATH`, and the databases
+have to be downloaded and passed with `--host_genome`, `--metaphlan_db`,
+`--humann_db` and `--phylophlan_path`. Every tool, library and database, with
+the version that runs on FASRC, is listed in
+[docs/dependencies.md](docs/dependencies.md#full-requirements-list); that list
+and [containers/hvp/](containers/hvp/README.md) builds one image per tool
+stack from it (not yet built or wired into a profile). The assembly R library
+is pinned to exact versions in `bin/scripts/r_libs.lock`.
 
 ## Output
 

@@ -20,6 +20,16 @@ orchestrator and pluggable components on top.
   because the R libraries in `biobakery_workflows/3.2` mixed builds from
   R 4.2-4.6. The module now searches a clean R 4.5.1 library first;
   `bin/scripts/install_r_libs.sh` rebuilds it.
+- **KneadData 0.12.4 with bowtie2 2.5.5** (`rocky8/kneaddata/0.12.4-devel`
+  plus the lab's bowtie2 2.5.5), up from KneadData 0.12.0 with bowtie2 2.2.3,
+  which calls ~1% of microbial reads human.
+- **Run log**: `pipeline_log.txt` takes each tool's version inside the
+  module stack its own steps load, so it names the builds that ran.
+- **Reproducibility**: the assembly R library is pinned in
+  `bin/scripts/r_libs.lock`; `docs/dependencies.md` lists every tool, library
+  and database with the version that runs on FASRC; `containers/hvp/` has a
+  pinned conda env per stack and a Dockerfile built from that list (the old
+  root `Dockerfile`, which installed HUMAnN 3.9, is removed).
 - **Tests**: the assembly fixture moved to the lab tree, readable by everyone;
   `HVP_TEST_DIR` sends test results and work to scratch.
 - **Selection**: `--components a,b,c`, or `--only x` to run one component on

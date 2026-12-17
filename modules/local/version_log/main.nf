@@ -17,12 +17,19 @@ process version_log {
     def selected       = components.tokenize(',')
     // Only ask for the versions of tools this run actually used.
     def probes = []
-    if ('kneaddata' in selected) probes << 'kneaddata --version'
+    if ('kneaddata' in selected) probes += ['kneaddata --version', 'bowtie2 --version']
     if ('baqlava'   in selected) probes += ['metaphlan --version', 'humann --version', 'baqlava --version']
-    if ('assembly'  in selected) probes += ['megahit --version', 'metabat2 --help', 'checkm2 --version', 'phylophlan --version', 'mash --version']
+    if ('assembly'  in selected) probes += ['megahit --version', 'metabat2 --help', 'checkm2 --version 2>/dev/null', 'phylophlan --version', 'mash --version']
+    // Each tool is asked for its version inside the environment its own steps
+    // load, so the log names the build that ran, not whichever copy happens to
+    // be on PATH here. A site profile supplies those environments as
+    // ext.tool_envs = [<tool>: '<shell commands>']; without one, PATH is used.
+    // checkm2 writes TensorFlow logging to stderr and its version to stdout.
+    def tool_envs = task.ext.tool_envs ?: [:]
     def version_lines = probes.collect { cmd ->
         def tool = cmd.tokenize(' ')[0]
-        "if which ${tool} >/dev/null 2>&1; then echo \"${tool}: \$(${cmd} 2>&1 | head -1)\"; else echo \"${tool}: not in PATH\"; fi"
+        def env  = tool_envs[tool] ?: ':'
+        "( ${env} >/dev/null 2>&1; if which ${tool} >/dev/null 2>&1; then echo \"${tool}: \$( (${cmd}) 2>&1 | grep -m1 .)\"; else echo \"${tool}: not found\"; fi )"
     }.join('\n        ')
     """
     {

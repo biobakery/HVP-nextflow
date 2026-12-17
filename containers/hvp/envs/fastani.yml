@@ -1,0 +1,5 @@
+# FastANI 1.33 (needs gsl 2.7), called by bin/Rscripts/mash_clusters.R. FASRC: rocky8/biobakery_workflows/3.2.
+name: hvp-fastani
+channels: [conda-forge, bioconda]
+dependencies:
+  - fastani=1.33

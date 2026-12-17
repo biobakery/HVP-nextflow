@@ -1,0 +1,51 @@
+# HUMAnN 4.0.0a1 (PyPI) -> the build rocky8/humann/4.0-alpha-1-final runs on FASRC.
+#  prescreen.py: accept MetaPhlAn vOct22 profile headers (#mpa_v...), skip comment lines when
+#                reading species, and run MetaPhlAn --offline.
+#  MinPath12hmp.py: skip glpsol when no family maps to a pathway (an empty LP aborts it).
+# Apply in site-packages: patch -p1 < this-file
+diff -ru a/humann/quantify/MinPath12hmp.py b/humann/quantify/MinPath12hmp.py
+--- a/humann/quantify/MinPath12hmp.py	2026-12-17 05:11:30.747708297 -0500
++++ b/humann/quantify/MinPath12hmp.py	2026-12-17 05:11:30.775282324 -0500
+@@ -555,6 +555,13 @@
+ 		print("now write mps file..")
+ 		self.WriteMps(famidxlist=famidxlist, famnamelist=famnamelist, famcount=famcount, mpsfile=mpsfile)
+ 
++		# No input families map to any pathway: the LP has zero columns and
++		# older glpsol versions (e.g. GLPK 4.6) abort on it. Nothing to infer.
++		if len(self.famMapped) == 0 or len(self.pathMapped) == 0:
++			print("No families mapped to pathways; skipping glpsol")
++			self.pathMappedOpt = []
++			return self.pathMappedOpt
++
+ 		# run glpsol
+ 		global glpsol0
+ 		if glpsol == "":
+diff -ru a/humann/search/prescreen.py b/humann/search/prescreen.py
+--- a/humann/search/prescreen.py	2026-12-17 05:11:30.637055429 -0500
++++ b/humann/search/prescreen.py	2026-12-17 05:11:30.658764185 -0500
+@@ -51,7 +51,7 @@
+     # outfile name
+     bowtie2_out = utilities.name_temp_file(config.metaphlan_bowtie2_name) 
+ 
+-    args=[input]+opts+["-o",config.profile_file,"--input_type",input_type, "--bowtie2out",bowtie2_out]
++    args=[input]+opts+["-o",config.profile_file,"--input_type",input_type, "--bowtie2out",bowtie2_out,"--offline"]
+     
+     if config.threads >1:
+         args+=["--nproc",config.threads]
+@@ -119,14 +119,14 @@
+         while line:
+ 
+ 
+-            if line.startswith("#") and config.metaphlan_v4_db_version in line:
++            if line.startswith("#") and (config.metaphlan_v4_db_version in line or line.startswith("#mpa_v")):
+                 version_found = True
+ 
+             if line.startswith("#") and line.startswith("\t".join(config.metaphlan_columns)):
+                 columns_found = True
+ 
+             # look for SGBs
+-            if re.search("t__", line) and re.search("s__", line):
++            if not line.startswith("#") and re.search("t__", line) and re.search("s__", line):
+                 # check threshold
+                 read_percent, coverage=get_abundance_coverage(line)
+ 
