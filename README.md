@@ -100,20 +100,12 @@ Each step is submitted as its own SLURM job with its own tool modules.
 ### From a checkout (to develop it)
 
 The pipeline needs Nextflow ≥ 25.10.4 (the current nf-core standard), which
-runs on FASRC's JDK 25. Either load the module above and use its `nextflow`,
-or get the launcher once:
-
-```sh
-mkdir -p ~/bin
-wget -qO ~/bin/nextflow https://github.com/nextflow-io/nextflow/releases/download/v25.10.4/nextflow
-chmod +x ~/bin/nextflow
-```
-
-Then, in each session:
+runs on FASRC's JDK 25. On FASRC the lab tree has it; in each session:
 
 ```sh
 module load jdk/25.0.5.0.3-fasrc01
-export PATH=~/bin:$PATH NXF_VER=25.10.4
+export PATH=/n/lab_storage/huttenhower_lab/tools/nextflow/25.10.4/bin:$PATH
+unset NXF_VER
 git clone https://github.com/biobakery/HVP-nextflow.git && cd HVP-nextflow
 
 bin/hvp demo                                        # the same demo, from this checkout
@@ -126,6 +118,13 @@ nextflow run main.nf -profile harvard_rc \
 Keep the work directory on shared storage: compute nodes cannot see a login
 node's `/tmp`. Run the Nextflow driver from an `salloc`/`sbatch` session, not a
 login node.
+Elsewhere, get the self-contained launcher once (`wget -O ~/bin/nextflow
+https://github.com/nextflow-io/nextflow/releases/download/v25.10.4/nextflow-25.10.4-dist`).
+
+Put the work directory and `--outdir` on lab or scratch storage
+(`/n/netscratch/huttenhower_lab/...`), not in your home directory: a run
+writes several GB of intermediate files, and a full home quota makes tasks
+fail with no clear error.
 
 ### Choosing components
 
@@ -158,6 +157,14 @@ nextflow run main.nf -profile harvard_rc \
 Expect `hvp_demo/baqlava/*/*_BAQLaVa_profile.txt`,
 `hvp_demo/metaphlan/merged_metaphlan_profiles.tsv` and
 `hvp_demo/pipeline_info/pipeline_log.txt`.
+
+### Known issue
+
+The `assembly` component builds its contigs, but its last step
+(`merge_tax_abundance`, R) fails on FASRC today: the shared R libraries it
+loads were built for a different R version than the module provides. Read-based
+profiling (KneadData → BAQLaVa) is unaffected. Details in
+[docs/roadmap.md](docs/roadmap.md).
 
 ### Help and parameters
 

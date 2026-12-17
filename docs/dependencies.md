@@ -84,11 +84,14 @@ else. It is CheckM 1.2.0, GPLv3; see `bin/scripts/checkm/README.md` and
 Nextflow 25.10.4 or newer, as the nf-core template requires (nf-schema 2.7 needs
 it), and a JDK 17–25. FASRC's only JDK is now `jdk/25.0.5.0.3-fasrc01`
 (`jdk/21.0.2-fasrc01` is gone), and the 24.10.4 launcher in the hutlab tools
-refuses Java 25, so use the 25.10.4 launcher (see the README quick start):
+refuses Java 25, so use the self-contained 25.10.4 build in the lab tree (the
+`rocky8/hvp_nextflow` and `rocky8/biobakery_workflows_nextflow` modules load
+the same one):
 
 ```bash
 module load jdk/25.0.5.0.3-fasrc01
-export PATH=~/bin:$PATH NXF_VER=25.10.4    # ~/bin/nextflow: the 25.10.4 launcher
+export PATH=/n/lab_storage/huttenhower_lab/tools/nextflow/25.10.4/bin:$PATH
+unset NXF_VER
 ```
 
 `bin/make_diagrams.py` needs only Python. `bin/check_profile_resources.py`
